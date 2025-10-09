@@ -1,0 +1,16 @@
+Flask>=2.2
+Flask-SQLAlchemy
+Flask-Migrate
+psycopg2-binary
+gunicorn
+marshmallow
+marshmallow-sqlalchemy
+python-dotenv
+Flask-Cors
+pytest
+pytest-flask
+pytest-cov
+alembic
+prometheus_client>=0.18.0
+pydantic
+PyJWT
