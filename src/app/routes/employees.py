@@ -8,7 +8,6 @@
     Última modificación: Octubre, 2025
 ============================================================
 """
-import logging
 from flask import request, current_app
 from flask_restx import Namespace, Resource
 from flask_jwt_extended import get_jwt_identity
@@ -18,22 +17,6 @@ from app.auth import jwt_required
 from app.schemas.employee import EmployeeSchema
 from app.utils.schema import schema_to_model
 from app.services import employee as employee_service
-
-
-# ============================================================
-# Configuración del logger
-# ============================================================
-logger = logging.getLogger(__name__)
-
-logger.setLevel(getattr(logging, current_app.config.get(
-    'LOG_LEVEL', 'DEBUG').upper(), logging.INFO))
-
-if not logger.handlers:
-    handler = logging.StreamHandler()
-    formatter = logging.Formatter(
-        '%(asctime)s - %(levelname)s - %(name)s - %(message)s')
-    handler.setFormatter(formatter)
-    logger.addHandler(handler)
 
 
 # ============================================================
@@ -68,10 +51,10 @@ class EmployeeList(Resource):
             )
             return EmployeeSchema().dump(employee), 201
         except ValidationError as err:
-            logger.warning(f"Error de validación: {err.messages}")
+            current_app.logger.warning(f"Error de validación: {err.messages}")
             return {"errors": err.messages}, 400
         except ValueError as err:
-            logger.error(f"Error al crear empleado: {err}")
+            current_app.logger.error(f"Error al crear empleado: {err}")
             return {"error": str(err)}, 400
 
     @api.response(200, "Lista de empleados")
@@ -116,12 +99,13 @@ class EmployeeDetail(Resource):
     def get(self, employee_id):
         """Obtener un empleado por ID"""
         try:
-            logger.info(f"Get employee id={employee_id}")
+            current_app.logger.info(f"Get employee id={employee_id}")
             employee = employee_service.get_employee(employee_id)
-            logger.info(employee)
+            current_app.logger.info(employee)
             return EmployeeSchema().dump(employee)
         except ValueError as err:
-            logger.warning(f"Empleado no encontrado: {employee_id}")
+            current_app.logger.warning(
+                f"Empleado no encontrado: {employee_id}")
             return {"error": str(err)}, 404
 
     @jwt_required(role="admin")

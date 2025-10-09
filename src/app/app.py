@@ -99,10 +99,11 @@ def create_app(config_name: str = None) -> Flask:
     # -----------------------------
     from flask_jwt_extended.exceptions import JWTExtendedException
 
-    @app.register_error_handler(JWTExtendedException)
     def handle_jwt_errors(e):
         app.logger.warning(f"[JWT Error] {e}")
         return jsonify({"error": "JWT error", "msg": str(e)}), 401
+
+    app.register_error_handler(JWTExtendedException, handle_jwt_errors)
 
     # -----------------------------
     # Healthcheck
@@ -207,6 +208,7 @@ def _configure_logging(app, config_name: str):
     formatter = logging.Formatter(
         '{"time": "%(asctime)s", "level": "%(levelname)s", "message": "%(message)s"}'
     )
+
     # Consola
     console_handler = logging.StreamHandler()
     console_handler.setLevel(logging.INFO)
@@ -217,7 +219,7 @@ def _configure_logging(app, config_name: str):
     if config_name.lower() != "testing":
         os.makedirs("log", exist_ok=True)
         file_handler = RotatingFileHandler(
-            f"log/{datetime.now().strftime('%Y-%m-%d %H-%M')}.log",
+            f"log/{datetime.now().strftime('%Y-%m-%d_%H-%M')}.log",
             maxBytes=10240,
             backupCount=3
         )
@@ -226,7 +228,7 @@ def _configure_logging(app, config_name: str):
         app.logger.addHandler(file_handler)
 
     app.logger.setLevel(logging.INFO)
-    app.logger.info(f"Logging configured for environment: {config_name}")
+    app.logger.info(f"✅ Logging configured for environment: {config_name}")
 
 
 def _setup_dev_environment(app):

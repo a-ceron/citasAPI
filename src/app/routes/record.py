@@ -8,9 +8,7 @@
     Última modificación: Octubre, 2025
 ============================================================
 """
-
-import logging
-from flask import request
+from flask import request, current_app
 from flask_restx import Namespace, Resource
 from flask_jwt_extended import get_jwt_identity
 from marshmallow import ValidationError
@@ -21,18 +19,6 @@ from app.services import record as record_service
 from app.utils.schema import schema_to_model
 
 from marshmallow import ValidationError
-
-# ============================================================
-# Configuración del logger
-# ============================================================
-logger = logging.getLogger(__name__)
-logger.setLevel(logging.DEBUG)
-if not logger.handlers:
-    handler = logging.StreamHandler()
-    formatter = logging.Formatter(
-        '%(asctime)s - %(levelname)s - %(name)s - %(message)s')
-    handler.setFormatter(formatter)
-    logger.addHandler(handler)
 
 api = Namespace(
     "record",
@@ -57,10 +43,10 @@ class recordList(Resource):
             record = record_service.create_record(data)
             return RecordSchema().dump(record), 201
         except ValidationError as err:
-            logger.warning(f"Error de validación: {err.messages}")
+            current_app.logger.warning(f"Error de validación: {err.messages}")
             return {"errors": err.messages}, 400
         except ValueError as err:
-            logger.error(f"Error al crear procedimiento: {err}")
+            current_app.logger.error(f"Error al crear procedimiento: {err}")
             return {"error": str(err)}, 400
 
     @api.response(200, "Lista de registros")
@@ -105,12 +91,13 @@ class recordDetail(Resource):
     def get(self, record_id):
         """Obtener un Procedimiento por ID"""
         try:
-            logger.info(f"Get record id={record_id}")
+            current_app.logger.info(f"Get record id={record_id}")
             record = record_service.get_record(record_id)
-            logger.info(record)
+            current_app.logger.info(record)
             return RecordSchema().dump(record)
         except ValueError as err:
-            logger.warning(f"Procedimiento no encontrado: {record_id}")
+            current_app.logger.warning(
+                f"Procedimiento no encontrado: {record_id}")
             return {"error": str(err)}, 404
 
     @jwt_required(role="admin")

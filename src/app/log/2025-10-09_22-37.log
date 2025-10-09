@@ -1,0 +1,2 @@
+{"time": "2025-10-09 22:37:13,884", "level": "INFO", "message": "✅ Logging configured for environment: config.DevelopmentConfig"}
+{"time": "2025-10-09 22:37:16,951", "level": "WARNING", "message": "JWT verification failed: Missing Authorization Header"}

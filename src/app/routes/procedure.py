@@ -8,9 +8,7 @@
     Última modificación: Octubre, 2025
 ============================================================
 """
-
-import logging
-from flask import request
+from flask import request, current_app
 from flask_restx import Namespace, Resource
 from flask_jwt_extended import get_jwt_identity
 from marshmallow import ValidationError
@@ -19,20 +17,6 @@ from app.auth import jwt_required
 from app.utils.schema import schema_to_model
 from app.schemas.procedure import ProcedureSchema
 from app.services import procedure as procedure_service
-
-
-# ============================================================
-# Configuración del logger
-# ============================================================
-logger = logging.getLogger(__name__)
-logger.setLevel(logging.DEBUG)
-if not logger.handlers:
-    handler = logging.StreamHandler()
-    formatter = logging.Formatter(
-        '%(asctime)s - %(levelname)s - %(name)s - %(message)s')
-    handler.setFormatter(formatter)
-    logger.addHandler(handler)
-
 
 api = Namespace(
     "procedure",
@@ -61,10 +45,10 @@ class ProcedureList(Resource):
             procedure = procedure_service.create_procedure(data)
             return ProcedureSchema().dump(procedure), 201
         except ValidationError as err:
-            logger.warning(f"Error de validación: {err.messages}")
+            current_app.logger.warning(f"Error de validación: {err.messages}")
             return {"errors": err.messages}, 400
         except ValueError as err:
-            logger.error(f"Error al crear procedimiento: {err}")
+            current_app.logger.error(f"Error al crear procedimiento: {err}")
             return {"error": str(err)}, 400
 
     @api.response(200, "Lista de Procedimientos")
@@ -109,12 +93,13 @@ class procedureDetail(Resource):
     def get(self, procedure_id):
         """Obtener un Procedimiento por ID"""
         try:
-            logger.info(f"Get procedure id={procedure_id}")
+            current_app.logger.info(f"Get procedure id={procedure_id}")
             procedure = procedure_service.get_procedure(procedure_id)
-            logger.info(procedure)
+            current_app.logger.info(procedure)
             return ProcedureSchema().dump(procedure)
         except ValueError as err:
-            logger.warning(f"Procedimiento no encontrado: {procedure_id}")
+            current_app.logger.warning(
+                f"Procedimiento no encontrado: {procedure_id}")
             return {"error": str(err)}, 404
 
     @jwt_required(role="admin")
