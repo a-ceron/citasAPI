@@ -1,36 +1,42 @@
-# =============================================================
-# Dockerfile para Raspberry Pi - Flask API
-# =============================================================
-# Imagen base ligera compatible con ARM (Raspberry Pi)
+# ============================================
+#  Dockerfile - Flask API (Raspberry Pi Debug)
+# ============================================
 FROM python:3.12-slim
 
-# Directorio de trabajo
+# Prevent Python from buffering stdout/stderr
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# Create app directory
 WORKDIR /app
 
-# Variables de entorno
-ENV PYTHONUNBUFFERED=1 \
-    FLASK_APP=src/app/wsgi.py \
-    FLASK_ENV=development \
-    PIP_NO_CACHE_DIR=1
+# Install build dependencies (only what's needed)
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        build-essential \
+        libpq-dev \
+        gcc \
+        curl && \
+    rm -rf /var/lib/apt/lists/*
 
-# Instalar dependencias del sistema (si usas SQLite, PostgreSQL, etc.)
-RUN apt-get update && apt-get install -y \
-    build-essential \
-    libpq-dev \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
-# Copiar dependencias
+# Copy requirements first to leverage Docker cache
 COPY requirements.txt .
 
-# Instalar dependencias de Python
-RUN pip install --no-cache-dir -r requirements.txt
+# Install Python dependencies (faster for Raspberry Pi)
+# The key flag is --prefer-binary to avoid building from source
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir --prefer-binary -r requirements.txt
 
-# Copiar el resto del código
+# Copy the rest of the source code
 COPY . .
 
-# Exponer puerto Flask
+# Expose Flask default port
 EXPOSE 5000
 
-# Comando de ejecución
+# Default environment variables for development
+ENV FLASK_APP=wsgi.py
+ENV FLASK_ENV=development
+ENV APP_CONFIG=development
+
+# Start the Flask server (debug mode optional)
 CMD ["flask", "run", "--host=0.0.0.0", "--port=5000"]
